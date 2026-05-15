@@ -1,0 +1,20 @@
+MIXED LICENSE NOTICE
+
+This project contains two categories of work under different terms:
+
+1. ORIGINAL WORK (upstream)
+
+   Portions of this software are derived from Anthropic's skill-creator,
+   Copyright 2024-2025 Anthropic, PBC, originally licensed under the
+   Apache License, Version 2.0. Those portions remain subject to that
+   license. A complete copy of the Apache 2.0 license is included in
+   APACHE-2.0.txt. See NOTICE for attribution details.
+
+2. MODIFICATIONS AND ADDITIONS
+
+   All modifications, additions, and original contributions made to the
+   original work in this repository are proprietary. No license is
+   granted to any party to copy, use, modify, distribute, or create
+   derivative works of those portions except as expressly agreed in
+   writing.
+
