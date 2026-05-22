@@ -10,7 +10,8 @@
       "args": [
         "-y",
         "@azure-devops/mcp",
-        "${input:ado_org}"
+        "${input:ado_org}",
+        "${input:ado_project}"
       ]
     }
   },
@@ -19,6 +20,11 @@
       "id": "ado_org",
       "type": "promptString",
       "description": "Azure DevOps organization name (e.g. 'contoso')"
+    },
+    {
+      "id": "ado_project",
+      "type": "promptString",
+      "description": "Azure DevOps project name (e.g. 'MyProject')"
     }
   ]
 }

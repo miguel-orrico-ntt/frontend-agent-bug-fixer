@@ -59,6 +59,7 @@ Read these when indicated:
 |---|---|---|
 | GitNexus queries | `references/gitnexus-queries.md` | Query construction rules, patterns by bug category |
 | Output examples | `references/output-examples.md` | Complete correct outputs for the report format |
+| Report template | `references/report-template.md` | Full markdown templates for Step 5 synthesis report and Step 10a agent report file |
 
 ---
 

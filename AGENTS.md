@@ -55,19 +55,24 @@ Pre-configured squad for systematic bug investigation and fix. Invoked via `@bug
 │  bug-finder (Orchestrator)                                  │
 │  .claude/agents/bug-finder.agent.md                         │
 │  Workflow:                                                  │
-│    ticket → branch → validate → squad → risk → fix →       │
-│    validate → report → push → Draft PR → update ticket     │
+│    ticket → branch → validate → [parallel dispatch] →       │
+│    synthesize → review → risk → fix → validate →            │
+│    report → push → Draft PR                                 │
 ├─────────────────────────────────────────────────────────────┤
-│  Dispatches (in order):                                     │
+│  Dispatches in parallel:                                    │
 │                                                             │
-│  ① BugFix-Planner         (serial)                         │
-│     Maps suspects via GitNexus                              │
+│  ① BugFix-Investigator      (parallel)                     │
+│     Maps suspects, traces call chains and data flows        │
+│     Proposes fix in plain English                           │
 │                                                             │
-│  ② BugFix-CodeTracer      ┐                                │
-│  ② BugFix-DataFlowAnalyzer┘ (parallel)                     │
-│     Trace call chains + data flows                          │
+│  ① BugFix-DocAnalyst        (parallel)                     │
+│     Fetches ADO user stories, reads technical docs          │
+│     Produces expected-behaviour brief per spec              │
 │                                                             │
-│  ③ BugFix-Reviewer        (serial, zero-context)           │
+│  Both complete → Orchestrator synthesizes                   │
+│                                                             │
+│  ② BugFix-Reviewer          (serial, zero-context)         │
+│     Receives code findings + doc brief combined             │
 │     Independent verification — maximally demanding          │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -77,10 +82,9 @@ Pre-configured squad for systematic bug investigation and fix. Invoked via `@bug
 | Agent | Location | Role | Context |
 |-------|----------|------|---------|
 | bug-finder | `.claude/agents/bug-finder.agent.md` | Orchestrator | Full workflow driver |
-| BugFix-Planner | `.claude/agents/BugFix-Planner.agent.md` | Investigation planner | Uses GitNexus to map suspects |
-| BugFix-CodeTracer | `.claude/agents/BugFix-CodeTracer.agent.md` | Call chain tracer | Reads source code hop-by-hop |
-| BugFix-DataFlowAnalyzer | `.claude/agents/BugFix-DataFlowAnalyzer.agent.md` | Data flow tracer | Traces data across boundaries |
-| BugFix-Reviewer | `.claude/agents/BugFix-Reviewer.agent.md` | Independent verifier | **Zero prior context** — validates independently |
+| BugFix-Investigator | `.claude/agents/BugFix-Investigator.agent.md` | Code investigator | Maps suspects, traces call chains + data flows, proposes fix |
+| BugFix-DocAnalyst | `.claude/agents/BugFix-DocAnalyst.agent.md` | Spec analyst | Fetches ADO user stories + reads tech docs, produces expected-behaviour brief |
+| BugFix-Reviewer | `.claude/agents/BugFix-Reviewer.agent.md` | Independent verifier | **Zero prior context** — validates fix against code AND spec |
 
 ## Status Taxonomy
 
@@ -102,23 +106,21 @@ Pre-configured squad for systematic bug investigation and fix. Invoked via `@bug
 
 ## Deliverables (every investigation)
 
-1. **Report file**: `.agent-reports/<ticket-id>-analysis.md` (committed to branch)
-2. **Draft PR**: `[Agent][<ticket-id>][<status>] <description>` with labels
-3. **ADO comment**: Investigation summary + PR link
+1. **Report file**: `.agent-reports/<ticket-id>-analysis.md` (local only — excluded from git)
+2. **Draft PR on GitHub**: `[Agent][<ticket-id>][<status>] <description>` with labels
 
 ## Shared Memory (per investigation)
 
 All agents read/write under `/memories/session/`:
-- `bugfix-task-brief.md` — Investigation brief (written by Orchestrator)
-- `bugfix-investigation-plan.md` — Plan (written by Planner)
-- `bugfix-trace-results.md` — Call chain traces (written by CodeTracer)
-- `bugfix-dataflow-results.md` — Data flow analysis (written by DataFlowAnalyzer)
-- `bugfix-review-input.md` — Review input (written by Orchestrator, read by Reviewer)
+- `bugfix-task-brief.md` — Investigation brief (written by Orchestrator, read by Investigator + DocAnalyst + Reviewer)
+- `bugfix-investigation-results.md` — Code findings: symptoms, root causes, data flow analysis, proposed fix (written by Investigator)
+- `bugfix-doc-brief.md` — Spec findings: expected behaviour per ADO user stories + tech docs, spec vs symptom alignment (written by DocAnalyst)
+- `bugfix-review-input.md` — Review input combining code findings + doc brief (written by Orchestrator, read by Reviewer)
 - `bugfix-review-verdict.md` — Verdict (written by Reviewer)
 
 ## Hooks
 
-- **Branch Guard** (`.claude/hooks/scripts/branch_guard.py`): PreToolUse hook that blocks pushes to main/master/develop and force pushes.
+- **Branch Guard** (`.claude/hooks/scripts/branch_guard.py`): PreToolUse hook — allowlist approach. Only permits operations on `fix/bug-*` branches. Blocks pushes to any other branch (main, master, develop, release/*, etc.) and blocks force push unconditionally.
 
 ## Iteration Protocol
 
